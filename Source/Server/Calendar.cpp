@@ -337,7 +337,7 @@ void Calendar::LoadMonthNamesArray()
 
 void Calendar::SaveTime()
 {
-  DEBUGIT(1);
+  DEBUGIT(5);
   CalendarFileName  = CONTROL_DIR;
   CalendarFileName += "Calendar.txt";
   CalendarFileOut.open(CalendarFileName);
