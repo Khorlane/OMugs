@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$RootDir = "C:\OMugs"
+$RootDir = Split-Path -Parent $PSScriptRoot
 $RunningDir = Join-Path $RootDir "Running"
 
 $TransientDirs = @(
