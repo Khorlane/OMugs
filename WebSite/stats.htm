@@ -5,11 +5,6 @@
 </head>
 <body >
 
-<script language="JScript">
-  var objShell = new ActiveXObject("WScript.Shell");
-  objShell.Run("c:\\holyquest\\bin\\WhoIsOnline.exe",6);
-</script>
-
 <div class="banner">
 <img src="images/campfire.gif" class="leftbanner" >
 <img src="images/HQ-title.jpg" class="centerbanner">
@@ -40,9 +35,7 @@
 
 </br>
 
-<xml id="stats" src="statswho.xml"></xml>
-
-<table class="table" datasrc="#stats">
+<table class="table">
 
 <thead>
 <tr>
@@ -57,17 +50,44 @@
 <tr><th colspan="4"></th></tr>
 </tfoot>
 
-<tbody>
-<tr>
-<td class="tdbody"><span datafld="name"></span></td>
-<td class="tdbody"><span datafld="level"></span></td>
-<td class="tdbody"><span datafld="afk"></span></td>
-<td class="tdbody"><span datafld="title"></span></td>
-
-</tr>
+<tbody id="stats">
 </tbody>
 
 </table>
+
+<script>
+async function loadStats()
+{
+  const body = document.getElementById("stats");
+  try
+  {
+    const response = await fetch("StatsWho.xml", { cache: "no-store" });
+    if (!response.ok) throw new Error("Could not load player stats");
+    const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
+    if (xml.querySelector("parsererror")) throw new Error("Invalid player stats XML");
+    for (const player of xml.querySelectorAll("stat"))
+    {
+      const row = body.insertRow();
+      for (const field of ["name", "level", "afk", "title"])
+      {
+        const cell = row.insertCell();
+        cell.className = "tdbody";
+        const value = player.querySelector(field) || (field === "level" ? player.querySelector("Level") : null);
+        cell.textContent = value ? value.textContent : "";
+      }
+    }
+  }
+  catch (error)
+  {
+    const cell = body.insertRow().insertCell();
+    cell.className = "tdbody";
+    cell.colSpan = 4;
+    cell.textContent = "Unable to load online players.";
+    console.error(error);
+  }
+}
+loadStats();
+</script>
 
 </br>
 <hr>

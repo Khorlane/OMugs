@@ -158,9 +158,9 @@ void WhoIsOnline::ParsePlayer()
   Stuff += "</name>";
   Stuff += "\n";
   // Level
-  Stuff += "<Level>";
+  Stuff += "<level>";
   Stuff += Level;
-  Stuff += "</Level>";
+  Stuff += "</level>";
   Stuff += "\n";
   // AFK
   Stuff += "<afk>";
