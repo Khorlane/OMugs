@@ -2,6 +2,13 @@
 <head>
 <title>HolyQest - Game Stats</title>
 <link rel="stylesheet" type="text/css" href="layout.css"/>
+<style>
+#online-players { table-layout: fixed; }
+#online-players th, #online-players td { width: auto; padding: 4px 8px; text-align: left; }
+#online-players th:nth-child(2), #online-players td:nth-child(2),
+#online-players th:nth-child(3), #online-players td:nth-child(3) { text-align: center; }
+#online-players td { overflow-wrap: anywhere; }
+</style>
 </head>
 <body >
 
@@ -35,7 +42,13 @@
 
 </br>
 
-<table class="table">
+<table id="online-players" class="table">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 5%;">
+<col style="width: 5%;">
+<col style="width: 65%;">
+</colgroup>
 
 <thead>
 <tr>

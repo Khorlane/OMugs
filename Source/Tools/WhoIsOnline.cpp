@@ -38,10 +38,22 @@ void WhoIsOnline::CloseStatsWho()
   // Write last line of xml
   Stuff  = "</webstats>";
   Stuff += "\n";
-  copy(Stuff.begin(), Stuff.end(), Buffer);
-  Buffer[Stuff.size()] = '\0';
-  StatsWhoFile.write(Buffer, strlen(Buffer));
+  StatsWhoFile << Stuff;
   StatsWhoFile.close();
+  error_code Error;
+  if (!StatsWhoFile)
+  {
+    filesystem::remove(StatsWhoTempFileName, Error);
+    FatalError("WhoIsOnline::CloseStatsWho - Write StatsWho file failed");
+    return;
+  }
+  // The game loop is the sole writer. Publish a complete document on Linux.
+  filesystem::rename(StatsWhoTempFileName, StatsWhoFileName, Error);
+  if (Error)
+  {
+    filesystem::remove(StatsWhoTempFileName, Error);
+    FatalError("WhoIsOnline::CloseStatsWho - Publish StatsWho file failed");
+  }
 }
 
 /***********************************************************
@@ -52,7 +64,8 @@ void WhoIsOnline::OpenStatsWho()
 {
   StatsWhoFileName  = WEB_SITE_DIR;
   StatsWhoFileName += "StatsWho.xml";
-  StatsWhoFile.open(StatsWhoFileName);
+  StatsWhoTempFileName = StatsWhoFileName + ".tmp";
+  StatsWhoFile.open(StatsWhoTempFileName);
   if (!StatsWhoFile.is_open())
   { // Create file failed
     FatalError("WhoIsOnline::OpenStatsWho - Create StatsWho file failed");
@@ -60,9 +73,7 @@ void WhoIsOnline::OpenStatsWho()
   // Write first line of xml
   Stuff = "<webstats>";
   Stuff += "\n";
-  copy(Stuff.begin(), Stuff.end(), Buffer);
-  Buffer[Stuff.size()] = '\0';
-  StatsWhoFile.write(Buffer, strlen(Buffer));
+  StatsWhoFile << Stuff;
 }
 
 /***********************************************************
@@ -75,6 +86,10 @@ void WhoIsOnline::GetPlayers(string HomeDir1)
   OpenStatsWho();
   for (const auto &entry : filesystem::directory_iterator(PLAYER_DIR))
   {
+    if (!entry.is_regular_file() || entry.path().extension() != ".txt")
+    {
+      continue;
+    }
     PlayerFileName = entry.path().filename().string();
     ParsePlayer();
   }
@@ -99,10 +114,14 @@ void WhoIsOnline::ParsePlayer()
   Level     = "";
   Online    = "";
   Title     = "";
-  Stuff = "";
-  ReadTextLine(PlayerFile, Stuff);
-  while (PlayerFile.peek() != EOF)
-  { // Name
+  while (getline(PlayerFile, Stuff))
+  {
+    // Player files may use either Windows or Linux line endings.
+    if (!Stuff.empty() && Stuff.back() == '\r')
+    {
+      Stuff.pop_back();
+    }
+    // Name
     if (StrLeft(Stuff, 5) == "Name:")
     {
       Name = StrRight(Stuff, StrGetLength(Stuff) - 5);
@@ -137,8 +156,6 @@ void WhoIsOnline::ParsePlayer()
     {
       Title = StrRight(Stuff, StrGetLength(Stuff) - 6);
     }
-    Stuff = "";
-    ReadTextLine(PlayerFile, Stuff);
   }
   PlayerFile.close();
   if (Online != "Yes")
@@ -154,12 +171,12 @@ void WhoIsOnline::ParsePlayer()
   Stuff += "\n";
   // Name
   Stuff += "<name>";
-  Stuff += Name;
+  Stuff += EscapeXml(Name);
   Stuff += "</name>";
   Stuff += "\n";
   // Level
   Stuff += "<level>";
-  Stuff += Level;
+  Stuff += EscapeXml(Level);
   Stuff += "</level>";
   Stuff += "\n";
   // AFK
@@ -191,7 +208,7 @@ void WhoIsOnline::ParsePlayer()
     StrReplace(Title, "&M", "");
     StrReplace(Title, "&C", "");
     StrReplace(Title, "&W", "");
-    Stuff += Title;
+    Stuff += EscapeXml(Title);
   }
   Stuff += "</title>";
   Stuff += "\n";
@@ -199,7 +216,13 @@ void WhoIsOnline::ParsePlayer()
   Stuff += "</stat>";
   Stuff += "\n";
   // Write it
-  copy(Stuff.begin(), Stuff.end(), Buffer);
-  Buffer[Stuff.size()] = '\0';
-  StatsWhoFile.write(Buffer, strlen(Buffer));
+  StatsWhoFile << Stuff;
+}
+
+string WhoIsOnline::EscapeXml(string Text)
+{
+  StrReplace(Text, "&", "&amp;");
+  StrReplace(Text, "<", "&lt;");
+  StrReplace(Text, ">", "&gt;");
+  return Text;
 }

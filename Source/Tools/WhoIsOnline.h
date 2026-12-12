@@ -15,8 +15,6 @@
 #include <string>           // For std::string
 #include <fstream>          // For file operations (ifstream, ofstream)
 #include <filesystem>       // For std::filesystem
-#include <algorithm>        // For std::copy
-#include <cstring>          // For strlen
 #include "Config.h"
 
 /***********************************************************
@@ -37,11 +35,11 @@ class WhoIsOnline
     void            OpenStatsWho();
     void            ParsePlayer();
     void            GetPlayers(string HomeDir);
+    string          EscapeXml(string Text);
 
 // Private variables
   private:
     string          Afk;
-    char            Buffer[100];
     string          Invisible;
     string          Level;
     string          Name;
@@ -50,6 +48,7 @@ class WhoIsOnline
     string          PlayerFileName;
     ofstream        StatsWhoFile;
     string          StatsWhoFileName;
+    string          StatsWhoTempFileName;
     string          Title;
 };
 
